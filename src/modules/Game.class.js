@@ -1,25 +1,32 @@
-/* eslint-disable prettier/prettier */
 'use strict';
 
-class Game {
-  static gameStatuses = {
-    IDLE: 'idle',
-    PLAYING: 'playing',
-    WIN: 'win',
-    LOSE: 'lose',
-  };
+const {
+  BOARD_SIZE,
+  BONUS_TILE_CHANCE,
+  BONUS_TILE_VALUE,
+  DEFAULT_NEW_TILES_COUNT,
+  EMPTY_CELL,
+  GAME_STATUSES,
+  INDEX_OFFSET,
+  INITIAL_TILES_COUNT,
+  MERGED_PAIR_STEP,
+  MERGE_MULTIPLIER,
+  TILE_BASE_VALUE,
+  WIN_TILE_VALUE,
+} = require('./constants');
 
+class Game {
   constructor(initialState = this.generateDefaultState()) {
     this.initialState = initialState;
     this.state = initialState.map((row) => [...row]);
-    this.status = Game.gameStatuses.IDLE;
+    this.status = GAME_STATUSES.IDLE;
     this.score = 0;
   }
 
   generateDefaultState() {
-    return Array(4)
-      .fill(0)
-      .map(() => Array(4).fill(0));
+    return Array(BOARD_SIZE)
+      .fill(EMPTY_CELL)
+      .map(() => Array(BOARD_SIZE).fill(EMPTY_CELL));
   }
 
   moveLeft() {
@@ -41,7 +48,6 @@ class Game {
     }
 
     const updatedState = reversedState.map((row) =>
-      // eslint-disable-next-line prettier/prettier
       this.applyMove(row).reverse());
 
     if (!this.isStateDifferent(this.state, updatedState)) {
@@ -60,7 +66,6 @@ class Game {
     }
 
     const updatedState = rotatedRightState.map((row) =>
-      // eslint-disable-next-line prettier/prettier
       this.applyMove([...row]));
     const rotatedLeftState = this.rotateLeft(updatedState);
 
@@ -77,7 +82,6 @@ class Game {
     }
 
     const updatedState = reversedState.map((row) =>
-      // eslint-disable-next-line prettier/prettier
       this.applyMove(row).reverse());
     const rotatedLeftState = this.rotateLeft(updatedState);
 
@@ -95,13 +99,15 @@ class Game {
 
     while (i < vector.length) {
       const current = vector[i];
-      const next = vector[i + 1];
+      const next = vector[i + INDEX_OFFSET];
 
       if (current) {
         if (current === next) {
-          newRow.push(current * 2);
-          this.score += current * 2;
-          i += 2;
+          const mergedValue = current * MERGE_MULTIPLIER;
+
+          newRow.push(mergedValue);
+          this.score += mergedValue;
+          i += MERGED_PAIR_STEP;
         } else {
           newRow.push(current);
           i++;
@@ -112,7 +118,7 @@ class Game {
     }
 
     while (newRow.length < vector.length) {
-      newRow.push(0);
+      newRow.push(EMPTY_CELL);
     }
 
     return newRow;
@@ -131,13 +137,13 @@ class Game {
   }
 
   start() {
-    this.status = Game.gameStatuses.PLAYING;
-    this.completeMoveTasks(2);
+    this.status = GAME_STATUSES.PLAYING;
+    this.completeMoveTasks(INITIAL_TILES_COUNT);
   }
 
   restart() {
     this.resetState();
-    this.status = Game.gameStatuses.IDLE;
+    this.status = GAME_STATUSES.IDLE;
     this.score = 0;
   }
 
@@ -148,11 +154,14 @@ class Game {
       return;
     }
 
-    const randomCell =
-      emptyCells[Math.floor(Math.random() * emptyCells.length)];
+    const randomCell
+      = emptyCells[Math.floor(Math.random() * emptyCells.length)];
     const [row, col] = randomCell;
 
-    this.state[row][col] = Math.random() < 0.9 ? 2 : 4;
+    this.state[row][col]
+      = Math.random() < 1 - BONUS_TILE_CHANCE
+        ? TILE_BASE_VALUE
+        : BONUS_TILE_VALUE;
   }
 
   getEmptyCells() {
@@ -160,8 +169,8 @@ class Game {
 
     return matrix
       .flatMap((row, rowIndex) =>
-        // eslint-disable-next-line prettier/prettier, max-len, comma-dangle
-        row.map((cell, colIndex) => (cell === 0 ? [rowIndex, colIndex] : null)),)
+        row.map((cell, colIndex) =>
+          (cell === EMPTY_CELL ? [rowIndex, colIndex] : null)))
       .filter(Boolean);
   }
 
@@ -169,13 +178,12 @@ class Game {
     const rows = matrix.length;
     const cols = matrix[0].length;
     const resultMatrix = Array.from({ length: cols }, () =>
-      // eslint-disable-next-line comma-dangle
-      Array(rows).fill(''));
+      Array(rows).fill(EMPTY_CELL));
 
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
         const newRow = col;
-        const newCol = rows - 1 - row;
+        const newCol = rows - INDEX_OFFSET - row;
 
         resultMatrix[newRow][newCol] = matrix[row][col];
       }
@@ -188,11 +196,11 @@ class Game {
     const rows = matrix.length;
     const cols = matrix[0].length;
     const resultMatrix = Array.from({ length: cols }, () =>
-      Array(rows).fill(''));
+      Array(rows).fill(EMPTY_CELL));
 
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
-        const newRow = cols - 1 - col;
+        const newRow = cols - INDEX_OFFSET - col;
         const newCol = row;
 
         resultMatrix[newRow][newCol] = matrix[row][col];
@@ -203,7 +211,7 @@ class Game {
   }
 
   isStateValid(state) {
-    if (this.status !== Game.gameStatuses.PLAYING) {
+    if (this.status !== GAME_STATUSES.PLAYING) {
       return false;
     }
 
@@ -211,13 +219,13 @@ class Game {
       let hasAdjacentEqualCells = false;
       let hasIsolatedEmptyCell = false;
 
-      for (let i = 0; i < row.length - 1; i++) {
-        if (row[i] === row[i + 1]) {
+      for (let i = 0; i < row.length - INDEX_OFFSET; i++) {
+        if (row[i] === row[i + INDEX_OFFSET]) {
           hasAdjacentEqualCells = true;
           break;
         }
 
-        if (row[i] === 0) {
+        if (row[i] === EMPTY_CELL) {
           hasIsolatedEmptyCell = true;
         }
       }
@@ -230,7 +238,7 @@ class Game {
     return false;
   }
 
-  completeMoveTasks(count = 1) {
+  completeMoveTasks(count = DEFAULT_NEW_TILES_COUNT) {
     for (let i = 0; i < count; i++) {
       this.generateNewTile();
     }
@@ -238,9 +246,9 @@ class Game {
     const state = this.getState();
 
     if (this.isVictory(state)) {
-      this.status = Game.gameStatuses.WIN;
+      this.status = GAME_STATUSES.WIN;
     } else if (this.isDefeat(state)) {
-      this.status = Game.gameStatuses.LOSE;
+      this.status = GAME_STATUSES.LOSE;
     }
   }
 
@@ -253,7 +261,7 @@ class Game {
   }
 
   isVictory(state) {
-    return state.flat().includes(2048);
+    return state.flat().includes(WIN_TILE_VALUE);
   }
 
   resetState() {

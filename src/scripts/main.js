@@ -1,12 +1,11 @@
 'use strict';
 
-// Arrow key constants
-const ARROW_KEYS = {
-  LEFT: 'ArrowLeft',
-  RIGHT: 'ArrowRight',
-  UP: 'ArrowUp',
-  DOWN: 'ArrowDown',
-};
+const {
+  ARROW_KEYS,
+  BUTTON_LABELS,
+  EMPTY_CELL,
+  GAME_STATUSES,
+} = require('../modules/constants');
 
 // DOM elements
 const startButton = document.querySelector('.start');
@@ -36,7 +35,7 @@ const updateGameFields = () => {
       cell.textContent = '';
       cell.className = 'field-cell';
 
-      if (cellValue !== 0) {
+      if (cellValue !== EMPTY_CELL) {
         cell.textContent = cellValue;
         cell.classList.add(`field-cell--${cellValue}`);
       }
@@ -50,11 +49,11 @@ const updateMessage = () => {
 
   const gameStatus = game.getStatus();
 
-  if (gameStatus === 'win') {
+  if (gameStatus === GAME_STATUSES.WIN) {
     messages.win.classList.remove('hidden');
-  } else if (gameStatus === 'lose') {
+  } else if (gameStatus === GAME_STATUSES.LOSE) {
     messages.lose.classList.remove('hidden');
-  } else if (gameStatus === 'idle') {
+  } else if (gameStatus === GAME_STATUSES.IDLE) {
     messages.start.classList.remove('hidden');
   }
 };
@@ -66,11 +65,11 @@ const updateScore = () => {
 
 /** Starts or restarts the game. */
 const startGame = () => {
-  if (startButton.textContent === 'Start') {
+  if (startButton.textContent === BUTTON_LABELS.START) {
     game.start();
-  } else if (startButton.textContent === 'Restart') {
+  } else if (startButton.textContent === BUTTON_LABELS.RESTART) {
     game.restart();
-    startButton.textContent = 'Start';
+    startButton.textContent = BUTTON_LABELS.START;
     startButton.classList.replace('restart', 'start');
     updateScore();
   }
@@ -82,7 +81,7 @@ const startGame = () => {
 
 /** Handles arrow key presses for game moves. */
 const handleArrowKey = (e) => {
-  if (game.getStatus() === 'idle') {
+  if (game.getStatus() === GAME_STATUSES.IDLE) {
     return;
   }
 
@@ -104,7 +103,7 @@ const handleArrowKey = (e) => {
   }
 
   if (isFirstMove) {
-    startButton.textContent = 'Restart';
+    startButton.textContent = BUTTON_LABELS.RESTART;
     startButton.classList.replace('start', 'restart');
     isFirstMove = false;
   }
